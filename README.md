@@ -26,8 +26,8 @@ scripts/    Cross-platform setup and asset helpers
 ## Quick Start
 
 ```bash
-git clone <your-repo-url>
-cd AI-Tutor
+git clone https://github.com/ErishMan/TutorAI.git
+cd TutorAI
 npm run setup
 ```
 
