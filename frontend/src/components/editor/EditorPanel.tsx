@@ -1,0 +1,391 @@
+"use client";
+import { useState, useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
+import { motion, AnimatePresence } from "motion/react";
+import { Play, Lightbulb, CheckCircle2, Clock, ChevronDown, Send, Terminal, XCircle } from "lucide-react";
+import { SessionState, ExecutionResult, Language } from "@/types";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { TestResultsPanel } from "@/components/test/TestResultsPanel";
+
+import { loader } from "@monaco-editor/react";
+
+// Load @monaco-editor/react lazily and only on the client.
+// Configured to load from local static assets (/monaco/vs) so it is 100% offline,
+// loads instantly, and never gets blocked by network issues or CSP.
+if (typeof window !== "undefined") {
+  loader.config({
+    paths: {
+      vs: "/monaco/vs",
+    },
+  });
+}
+
+const MonacoEditor = dynamic(
+  () => import("@monaco-editor/react").then(m => m.default),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full w-full items-center justify-center bg-[var(--color-surface)] text-xs text-[var(--color-text-muted)]">
+        Loading editor...
+      </div>
+    ),
+  },
+);
+
+interface EditorPanelProps {
+  state:         SessionState;
+  /** Run code locally and display output in the panel */
+  onRun:         (source: string, language: Language, stdin?: string) => Promise<ExecutionResult>;
+  /** Submit code to the tutor for evaluation via chat */
+  onSubmit:      (source: string, language: Language) => void;
+  onRequestHint: () => Promise<string>;
+}
+
+export function EditorPanel({ state, onRun, onSubmit, onRequestHint }: EditorPanelProps) {
+  const task   = state.currentSandboxTask ?? state.currentTestTask;
+  const isTest = state.currentMode === "test";
+
+  const [code,          setCode]          = useState(state.currentSandboxTask?.starterCode ?? "");
+  const [stdin,         setStdin]         = useState("");
+  const [showStdin,     setShowStdin]     = useState(false);
+  const [hint,          setHint]          = useState<string | null>(null);
+  const [hintLoading,   setHintLoading]   = useState(false);
+  const [showCriteria,  setShowCriteria]  = useState(true);
+  const [runResult,     setRunResult]     = useState<ExecutionResult | null>(null);
+  const [isRunning,     setIsRunning]     = useState(false);
+
+  // Resolve execution language: task language > session language > python fallback
+  const execLanguage: Language = (
+    state.currentSandboxTask?.language ??
+    state.currentTestTask?.language ??
+    (state.language === "general" ? "python" : state.language)
+  );
+
+  // Update starter code when the task CHANGES — keyed on the instruction text
+  // (not object identity), so re-renders and new decision objects never
+  // clobber what the student is currently typing.
+  const taskSignature = task
+    ? ((isTest && "prompt" in task ? task.prompt : ("instructions" in task ? task.instructions : ""))
+       + "|" + (task.language ?? ""))
+    : "";
+  const lastTaskSigRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (lastTaskSigRef.current === taskSignature) return; // same task — keep buffer
+    lastTaskSigRef.current = taskSignature;
+    setCode(state.currentSandboxTask?.starterCode ?? "");
+    setHint(null);
+    setRunResult(null);
+  }, [taskSignature, state.currentSandboxTask]);
+
+  const handleRun = async () => {
+    if (!code.trim() || isRunning) return;
+    setIsRunning(true);
+    setRunResult(null);
+    try {
+      const inputToSend = showStdin && stdin.trim() ? stdin : undefined;
+      const result = await onRun(code, execLanguage, inputToSend);
+      setRunResult(result);
+    } finally {
+      setIsRunning(false);
+    }
+  };
+
+  const handleSubmit = () => {
+    if (!code.trim()) return;
+    onSubmit(code, execLanguage);
+  };
+
+  const handleHint = async () => {
+    setHintLoading(true);
+    try {
+      const h = await onRequestHint();
+      setHint(h);
+    } finally {
+      setHintLoading(false);
+    }
+  };
+
+  const editorLanguage =
+    execLanguage === "typescript" ? "typescript" :
+    execLanguage === "javascript" ? "javascript" :
+    execLanguage === "java"       ? "java"       :
+    execLanguage === "r"          ? "r"          : "python";
+
+  return (
+    <div className="flex flex-col h-full">
+
+      {/* Task description */}
+      {task && (
+        <div className="shrink-0 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 space-y-2">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-1">
+                <Badge variant={isTest ? "error" : "gold"}>
+                  {isTest ? "Assessment" : "Practice"}
+                </Badge>
+                {isTest && state.currentTestTask?.timeboxMinutes && (
+                  <span className="text-xs text-[var(--color-text-muted)] flex items-center gap-1">
+                    <Clock size={11} /> {state.currentTestTask.timeboxMinutes} min
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-[var(--color-text)] leading-snug">
+                {"instructions" in task ? task.instructions : task.prompt}
+              </p>
+            </div>
+          </div>
+
+          {/* Success criteria (sandbox) */}
+          {"successCriteria" in task && task.successCriteria.length > 0 && (
+            <div>
+              <button
+                onClick={() => setShowCriteria(v => !v)}
+                className="flex items-center gap-1 text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
+              >
+                <ChevronDown size={12} className={`transition-transform ${showCriteria ? "" : "-rotate-90"}`} />
+                Success criteria
+              </button>
+              <AnimatePresence>
+                {showCriteria && (
+                  <motion.ul
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    className="mt-1.5 space-y-0.5 overflow-hidden"
+                  >
+                    {task.successCriteria.map((c, i) => (
+                      <li key={i} className="flex items-start gap-1.5 text-xs text-[var(--color-text-muted)]">
+                        <CheckCircle2 size={11} className="mt-0.5 shrink-0 text-[var(--color-success)]" />
+                        {c}
+                      </li>
+                    ))}
+                  </motion.ul>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
+
+          {/* Public rubric (test) */}
+          {"publicRubricItems" in task && task.publicRubricItems.length > 0 && (
+            <div className="space-y-0.5">
+              {task.publicRubricItems.map((item, i) => (
+                <div key={i} className="flex items-start gap-1.5 text-xs text-[var(--color-text-muted)]">
+                  <CheckCircle2 size={11} className="mt-0.5 shrink-0 text-[var(--color-text-faint)]" />
+                  {item}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Monaco editor */}
+      <div className="flex-1 min-h-0 bg-[var(--color-surface)]">
+        <MonacoEditor
+          height="100%"
+          language={editorLanguage}
+          value={code}
+          onChange={v => setCode(v ?? "")}
+          theme="vs-dark"
+          options={{
+            fontSize:             13,
+            fontFamily:           "var(--font-mono)",
+            minimap:              { enabled: false },
+            lineNumbers:          "on",
+            scrollBeyondLastLine: false,
+            padding:              { top: 12, bottom: 12 },
+            wordWrap:             "on",
+            renderLineHighlight:  "gutter",
+            readOnly:             false,
+          }}
+        />
+      </div>
+
+      {/* Output panel — shown after every Run */}
+      <AnimatePresence>
+        {runResult && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="overflow-hidden shrink-0 border-t border-[var(--color-border)]"
+          >
+            <div className="bg-[#1e1e1e] max-h-44 overflow-y-auto">
+              {/* Output header */}
+              <div className={`flex items-center justify-between px-3 py-1.5 border-b ${
+                runResult.exitCode === 0
+                  ? "border-[var(--color-success)] bg-[var(--color-success-highlight)]"
+                  : "border-[var(--color-error)]   bg-[var(--color-error-highlight)]"
+              }`}>
+                <div className="flex items-center gap-1.5">
+                  <Terminal size={11} className={runResult.exitCode === 0 ? "text-[var(--color-success)]" : "text-[var(--color-error)]"} />
+                  <span className="text-xs font-medium" style={{ color: runResult.exitCode === 0 ? "var(--color-success)" : "var(--color-error)" }}>
+                    {runResult.exitCode === 0 ? "Run succeeded" : "Run failed"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-[var(--color-text-muted)]">{runResult.runtimeMs}ms</span>
+                  <button
+                    onClick={() => setRunResult(null)}
+                    className="text-[var(--color-text-faint)] hover:text-[var(--color-text)] transition-colors"
+                    aria-label="Clear output"
+                  >
+                    <XCircle size={12} />
+                  </button>
+                </div>
+              </div>
+
+              {/* stdout */}
+              {runResult.stdout && (
+                <pre className="px-3 py-2 text-xs text-[#d4d4d4] font-mono whitespace-pre-wrap leading-relaxed">
+                  {runResult.stdout}
+                </pre>
+              )}
+
+              {/* stderr */}
+              {runResult.stderr && (
+                <pre className="px-3 py-2 text-xs text-[#f48771] font-mono whitespace-pre-wrap leading-relaxed border-t border-[#3a3a3a]">
+                  {runResult.stderr}
+                </pre>
+              )}
+
+              {/* empty output */}
+              {!runResult.stdout && !runResult.stderr && (
+                <p className="px-3 py-2 text-xs text-[var(--color-text-faint)] italic">No output.</p>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Test assessment results — score ring + rubric rows + tutor feedback.
+          Shown in test mode after a run that produced public rubric results. */}
+      {isTest && runResult?.testResults && (
+        <motion.div
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: "auto", opacity: 1 }}
+          exit={{ height: 0, opacity: 0 }}
+          className="overflow-hidden shrink-0 border-t border-[var(--color-border)] bg-[var(--color-surface)]"
+        >
+          <TestResultsPanel
+            results={runResult.testResults}
+            score={runResult.score ?? 0}
+            feedback={runResult.tutorFeedback ?? ""}
+          />
+        </motion.div>
+      )}
+
+      {/* Hint */}
+      <AnimatePresence>
+        {hint && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="overflow-hidden border-t border-[var(--color-border)]"
+          >
+            <div className="px-4 py-2.5 bg-[var(--color-gold-highlight)] flex items-start gap-2">
+              <Lightbulb size={13} className="text-[var(--color-gold)] mt-0.5 shrink-0" />
+              <p className="text-xs text-[var(--color-text)] leading-relaxed">{hint}</p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Stdin input tray */}
+      <AnimatePresence>
+        {showStdin && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="overflow-hidden shrink-0 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 space-y-1.5"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-medium text-[var(--color-text-muted)] flex items-center gap-1.5">
+                <Terminal size={11} className="text-[var(--color-primary)]" />
+                Standard Input (passed to stdin / input() / prompt())
+              </span>
+              {stdin && (
+                <button
+                  type="button"
+                  onClick={() => setStdin("")}
+                  className="text-[10px] text-[var(--color-text-faint)] hover:text-[var(--color-text-muted)] transition-colors"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <textarea
+              value={stdin}
+              onChange={e => setStdin(e.target.value)}
+              placeholder="Enter input lines to feed into input() or prompt()..."
+              rows={2}
+              className="w-full text-xs font-mono bg-[#181818] text-[#d4d4d4] border border-[var(--color-border)] rounded p-2 focus:outline-none focus:border-[var(--color-primary)] resize-none"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Toolbar */}
+      {state.uiDirectives.showRunButton && (
+        <div className="shrink-0 flex items-center justify-between px-3 py-2.5 border-t border-[var(--color-border)] bg-[var(--color-surface)]">
+          <div className="flex items-center gap-2">
+            {state.uiDirectives.showHintButton && !isTest && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleHint}
+                loading={hintLoading}
+                className="gap-1.5"
+              >
+                <Lightbulb size={13} />
+                Hint
+              </Button>
+            )}
+            <Button
+              variant={showStdin ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setShowStdin(v => !v)}
+              className="gap-1.5 text-xs"
+              title="Provide standard input (stdin) for programs using input() or prompt()"
+            >
+              <Terminal size={13} />
+              Stdin{stdin.trim() ? " •" : ""}
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Run — executes locally, shows output inline */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleRun}
+              loading={isRunning}
+              disabled={!code.trim() || state.isExecuting}
+              className="gap-1.5"
+            >
+              <Play size={13} />
+              {isRunning ? "Running…" : "Run"}
+            </Button>
+
+            {/* Submit — sends code to tutor for evaluation */}
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleSubmit}
+              loading={state.isLoading}
+              disabled={!code.trim()}
+              className="gap-1.5"
+            >
+              <Send size={13} />
+              {state.isLoading ? "Sending…" : "Submit to tutor"}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

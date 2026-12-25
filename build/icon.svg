@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <filter id="squircle-shadow" x="-15%" y="-12%" width="130%" height="134%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#04181b" flood-opacity="0.34" />
+    </filter>
+    <filter id="book-shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="20" stdDeviation="22" flood-color="#03181b" flood-opacity="0.44" />
+    </filter>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f7c82" />
+      <stop offset="50%" stop-color="#08585e" />
+      <stop offset="100%" stop-color="#05353a" />
+    </linearGradient>
+    <radialGradient id="top-light" cx="50%" cy="10%" r="55%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.11" />
+      <stop offset="60%" stop-color="#ffffff" stop-opacity="0.03" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="rim-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.30" />
+      <stop offset="32%" stop-color="#ffffff" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.22" />
+    </linearGradient>
+    <linearGradient id="page-left" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fcfbf8" />
+      <stop offset="76%" stop-color="#f4f1ea" />
+      <stop offset="100%" stop-color="#d9d3c6" />
+    </linearGradient>
+    <linearGradient id="page-right" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0%" stop-color="#faf8f3" />
+      <stop offset="76%" stop-color="#f0ede5" />
+      <stop offset="100%" stop-color="#d2ccbe" />
+    </linearGradient>
+    <linearGradient id="page-edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#dad5c8" />
+      <stop offset="100%" stop-color="#b8b2a5" />
+    </linearGradient>
+    <linearGradient id="gold-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f4c246" />
+      <stop offset="100%" stop-color="#ca8c12" />
+    </linearGradient>
+    <linearGradient id="ink-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0c6c72" />
+      <stop offset="100%" stop-color="#064449" />
+    </linearGradient>
+  </defs>
+
+  <g filter="url(#squircle-shadow)">
+    <rect x="100" y="100" width="824" height="824" rx="186" ry="186" fill="url(#bg-grad)" />
+    <rect x="100" y="100" width="824" height="824" rx="186" ry="186" fill="url(#top-light)" />
+    <rect x="102" y="102" width="820" height="820" rx="184" ry="184" fill="none" stroke="url(#rim-grad)" stroke-width="4" />
+  </g>
+
+  <g filter="url(#book-shadow)">
+    <path d="M 224 644 L 224 678 Q 224 702 248 702 L 446 702 Q 486 702 512 726 Q 538 702 578 702 L 776 702 Q 800 702 800 678 L 800 644 Z" fill="url(#page-edge)" />
+    <path d="M 244 310 L 446 310 Q 488 310 512 344 L 512 696 Q 486 668 444 668 L 244 668 Q 224 668 224 648 L 224 330 Q 224 310 244 310 Z" fill="url(#page-left)" />
+    <path d="M 780 310 L 578 310 Q 536 310 512 344 L 512 696 Q 538 668 580 668 L 780 668 Q 800 668 800 648 L 800 330 Q 800 310 780 310 Z" fill="url(#page-right)" />
+    <line x1="512" y1="344" x2="512" y2="696" stroke="#b2ab9c" stroke-width="2.5" stroke-opacity="0.85" />
+    <path d="M 676 288 L 728 288 Q 734 288 734 294 L 734 400 L 702 376 L 670 400 L 670 294 Q 670 288 676 288 Z" fill="url(#gold-grad)" />
+    <rect x="670" y="310" width="64" height="5" fill="#825606" opacity="0.22" />
+    <path d="M 416 428 L 328 496 L 416 564" fill="none" stroke="url(#ink-grad)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M 608 428 L 696 496 L 608 564" fill="none" stroke="url(#ink-grad)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>
