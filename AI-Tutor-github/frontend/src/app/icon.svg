@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f7c82" />
+      <stop offset="50%" stop-color="#08585e" />
+      <stop offset="100%" stop-color="#05353a" />
+    </linearGradient>
+    <linearGradient id="page-left" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fcfbf8" />
+      <stop offset="76%" stop-color="#f4f1ea" />
+      <stop offset="100%" stop-color="#d9d3c6" />
+    </linearGradient>
+    <linearGradient id="page-right" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0%" stop-color="#faf8f3" />
+      <stop offset="76%" stop-color="#f0ede5" />
+      <stop offset="100%" stop-color="#d2ccbe" />
+    </linearGradient>
+    <linearGradient id="gold-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f4c246" />
+      <stop offset="100%" stop-color="#ca8c12" />
+    </linearGradient>
+  </defs>
+  <rect x="40" y="40" width="944" height="944" rx="212" ry="212" fill="url(#bg-grad)" />
+  <path d="M 196 290 L 434 290 Q 484 290 512 330 L 512 736 Q 482 702 432 702 L 196 702 Q 172 702 172 678 L 172 314 Q 172 290 196 290 Z" fill="url(#page-left)" />
+  <path d="M 828 290 L 590 290 Q 540 290 512 330 L 512 736 Q 542 702 592 702 L 828 702 Q 852 702 852 678 L 852 314 Q 852 290 828 290 Z" fill="url(#page-right)" />
+  <line x1="512" y1="330" x2="512" y2="736" stroke="#b2ab9c" stroke-width="4" />
+  <path d="M 702 264 L 766 264 Q 774 264 774 272 L 774 402 L 734 372 L 694 402 L 694 272 Q 694 264 702 264 Z" fill="url(#gold-grad)" />
+  <path d="M 402 422 L 298 504 L 402 586" fill="none" stroke="#08575c" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 622 422 L 726 504 L 622 586" fill="none" stroke="#08575c" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
